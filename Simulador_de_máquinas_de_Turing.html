@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de máquinas de Turing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFF3E6;--sf:#FFFFFF;--ink:#2A1B3D;--mu:#5B4A6E;--ac:#E8590C;--am:#FFC145;--mk:#FF6B6B;--cl:#7A5C99;--ln:#E7D5C4;--cb:#FFFAF4;--bk:#F1E7F7;--pb:#2A1B3D;--pf:#FFF3E6;--okb:#0F766E;--okf:#FFFFFF;--fo:#2A1B3D;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1B1030;--sf:#2A1B45;--ink:#FFF3E6;--mu:#CDBFE0;--ac:#FF8A3D;--cl:#A98BD0;--ln:#3F2D63;--cb:#1B1030;--bk:#33224F;--pb:#FFC145;--pf:#1B1030;--okb:#2DD4BF;--okf:#1B1030;--fo:#FFC145}}
+:root[data-theme="dark"]{--bg:#1B1030;--sf:#2A1B45;--ink:#FFF3E6;--mu:#CDBFE0;--ac:#FF8A3D;--cl:#A98BD0;--ln:#3F2D63;--cb:#1B1030;--bk:#33224F;--pb:#FFC145;--pf:#1B1030;--okb:#2DD4BF;--okf:#1B1030;--fo:#FFC145}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+.hd{background:linear-gradient(120deg,#2A1B3D,#7B2D5F 60%,#E8590C);color:#FFF3E6;border-bottom:6px solid #FFC145;padding:18px 22px 16px}
+.hd div{max-width:1240px;margin:0 auto}
+h1{font-size:30px;line-height:1.15;margin:0 0 4px}
+.sub{margin:0;opacity:.92}
+.w{max-width:1240px;margin:0 auto;padding:20px 22px 40px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+button,input{font:inherit;color:inherit}
+.tab{padding:10px 18px;border:2px solid var(--ln);border-radius:999px;background:var(--sf);cursor:pointer;font-weight:700}
+.tab[aria-pressed=true]{border-color:var(--ink);background:var(--am);color:#2A1B3D}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px 18px;box-shadow:0 2px 0 var(--ln)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row+.row{margin-top:10px}
+input[type=text]{flex:1;min-width:200px;padding:10px 12px;border:2px solid var(--ln);border-radius:10px;background:var(--bg);font-size:22px;letter-spacing:.08em}
+input:focus-visible,button:focus-visible{outline:3px solid var(--fo);outline-offset:2px}
+.btn{padding:10px 22px;border:2px solid var(--pb);border-radius:999px;background:var(--pb);color:var(--pf);font-weight:700;cursor:pointer}
+.btn:hover:not(:disabled){background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.g{background:transparent;color:var(--ink);border-color:var(--cl)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chip{padding:4px 12px;border:1px solid var(--ln);border-radius:999px;background:var(--bg);cursor:pointer}
+.chip:hover{border-color:var(--ac)}
+.mu{color:var(--mu)}
+.msg{font-weight:700;min-height:1.5em;margin:6px 0 0}
+#tapeWrap{position:relative;margin:16px 0;padding:14px 0 12px;overflow-x:auto;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+#tape{display:flex;width:max-content;margin:0 auto;min-width:100%;justify-content:center;padding:0 40px}
+.c{width:66px;flex:none;text-align:center;position:relative;padding-top:46px}
+.c b{display:block;height:66px;line-height:60px;font-size:34px;background:var(--cb);border:3px solid var(--cl);border-right-width:0}
+.c.k b{border-right-width:0}
+.c.b b{background:var(--bk);color:var(--mu);font-weight:400}
+.c.x b{background:var(--mk);color:#2A1B3D}
+.c.e b{background:transparent;border-left-style:dashed;border-color:var(--cl);color:var(--mu);font-weight:400}
+.c.e:first-child b{border-left-color:transparent}
+.c.e:last-child b{border-right-width:0}
+.c i{display:block;font-style:normal;font-size:14px;color:var(--mu);height:20px}
+.tag{position:absolute;top:0;left:1.5px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;white-space:nowrap;z-index:2}
+.tag span{background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;padding:1px 9px;border-radius:7px;line-height:22px}
+.tag s{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid var(--ac);margin-top:3px}
+.c.wr b{animation:fl .5s}
+@keyframes fl{from{transform:scale(1.15)}to{transform:none}}
+#escena{margin-bottom:16px;min-height:170px;display:grid;align-content:center;text-align:center;overflow:hidden}
+.ico{font-size:46px;line-height:1.2}
+.tit{font-size:30px;font-weight:700;line-height:1.2;margin:4px 0}
+.exp{font-size:20px;color:var(--mu);margin:0 auto;max-width:34em}
+.entra{animation:entra var(--t,.45s) cubic-bezier(.2,.9,.3,1.25)}
+@keyframes entra{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
+#res{padding:14px 16px;border-radius:12px;font-size:22px;font-weight:700}
+#res.ok{background:var(--okb);color:var(--okf)}
+#res.bad{background:var(--mk);color:#2A1B3D}
+#res:empty{display:none}
+#dg{overflow-x:auto;margin-top:8px}
+#dg svg{display:block;width:100%;min-width:760px;height:auto;font-family:inherit}
+.nd circle{fill:var(--cb);stroke:var(--cl);stroke-width:2.5}
+.nd text{fill:var(--ink);font-size:14px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.nd.on circle{fill:var(--am);stroke:var(--ink);stroke-width:4}
+.nd.on text{fill:#2A1B3D}
+.nd.on.no circle{fill:var(--mk)}
+.ed path{fill:none;stroke:var(--cl);stroke-width:1.8}
+.ed text{fill:var(--mu);font-size:13px;text-anchor:middle;paint-order:stroke;stroke:var(--sf);stroke-width:4px}
+.ed.rj path{stroke-dasharray:5 4;stroke:var(--mk)}
+.ed.on path{stroke:var(--ac);stroke-width:4;stroke-dasharray:none}
+.ed.on text{fill:var(--ink);font-weight:700}
+h2{font-size:20px;margin:0}
+label.sp{display:flex;align-items:center;gap:8px}
+input[type=range]{accent-color:var(--ac)}
+@media (prefers-reduced-motion:reduce){.c.wr b,.entra{animation:none}}
+/* todo cabe en una sola pantalla */
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:auto;font-size:16px}
+.hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom-width:4px}
+h1{font-size:22px;margin:0}
+.tabs{margin:0;gap:8px}
+.tab{padding:4px 14px;color:var(--ink)}
+.w{flex:1;min-height:0;width:100%;max-width:1500px;padding:8px 16px;display:flex;flex-direction:column;gap:8px}
+.row{gap:8px}
+input[type=text]{font-size:19px;padding:5px 10px;min-width:150px}
+.btn{padding:6px 16px}
+#desc{margin:2px 0 0;font-size:14px;line-height:1.3}
+.msg{margin:0;min-height:0;font-size:15px}
+#tapeWrap{margin:0;padding:6px 0;flex:none}
+.c{width:56px;padding-top:42px}
+.c b{height:clamp(40px,7vh,60px);line-height:calc(clamp(40px,7vh,60px) - 6px);font-size:28px}
+.c i{height:16px;font-size:12px}
+#escena{flex:none;margin:0;min-height:86px;padding:6px 14px}
+.entra{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:14px;align-items:center;text-align:left}
+.ico{grid-row:span 2;font-size:38px}
+.tit{font-size:23px;margin:0}
+.exp{font-size:16px;margin:0}
+#res{margin:0;font-size:18px;padding:8px 14px}
+#res.entra{display:block;text-align:center}
+#diag{flex:1;min-height:200px;display:flex;flex-direction:column;padding:8px 12px}
+#diag h2{font-size:17px}
+#leg{margin:0;font-size:13px;line-height:1.3}
+#dg{flex:1;min-height:0;position:relative;margin:0;overflow-x:auto;overflow-y:hidden}
+#dg svg{position:absolute;top:0;left:0;width:100%;height:100%;min-width:600px}
+.ed text{font-size:18px;font-weight:700;fill:var(--ink)}
+#diag{width:100%;max-width:1100px;max-height:460px;margin:0 auto}
+#leg{font-size:15px}
+.ed.on text{fill:var(--ac)}
+</style>
+</head>
+<body>
+<header class="hd">
+<h1>Simulador de máquinas de Turing</h1>
+<div class="tabs" role="group" aria-label="Máquina">
+<button class="tab" id="t1" aria-pressed="true">MT 1: f(ω) = máx(0, ω)</button>
+<button class="tab" id="t2" aria-pressed="false">MT 2: palíndromos ωω<sup>R</sup></button>
+</div>
+</header>
+<main class="w">
+<div>
+<div class="row">
+<input type="text" id="inp" aria-label="Cadena de entrada" autocomplete="off" spellcheck="false">
+<button class="btn" id="load">Cargar cadena</button>
+<button class="btn" id="step">Paso</button>
+<button class="btn" id="run">Ejecutar</button>
+<button class="btn g" id="reset">Reiniciar</button>
+<label class="sp mu">Velocidad <input type="range" id="spd" min="1" max="10" value="6"></label>
+</div>
+<p id="desc" class="mu"></p>
+<p class="msg" id="msg" role="alert"></p>
+</div>
+<div class="card" id="tapeWrap"><div id="tape" aria-live="off"></div></div>
+<div class="card" id="escena" role="status"><div id="now"></div><div id="res"></div></div>
+<section class="card" id="diag">
+<h2>Diagrama de transiciones</h2>
+<p class="mu" id="leg"></p>
+<div id="dg"></div>
+</section>
+</main>
+
+<script>
+const ACC='q_acepta',REJ='q_rechaza',LET='abcdefghijklmnñopqrstuvwxyz';
+const mv=m=>m==='R'?'D':m==='L'?'I':'—';
+const MK='′',isMk=c=>c.length===2&&c[1]===MK;
+/* MT 1 adaptada a nomenclatura q0..q18:
+   q0: signo -> q1 (si 0) o q8 (si 1)
+   q1..q7: conserva bits positivos -> q15
+   q8..q14: reemplaza bits negativos por 0 -> q16
+   q15..q16: verifica blanco (B) -> q17 (aceptación); otro símbolo -> q18 (rechazo) */
+function t1(q,s){
+ const bit=s==='0'||s==='1';
+ if(q==='q0'){
+  if(s==='0')return{n:'q1',w:'0',m:'R',d:'Signo 0: ω es positivo, conserva 0 y pasa a q1.'};
+  if(s==='1')return{n:'q8',w:'0',m:'R',d:'Signo 1: ω es negativo, escribe 0 y pasa a q8.'};
+  return null}
+ if(q==='q15'||q==='q16')return s==='B'?{n:'q17',w:'B',m:'S',d:'Fin de la cadena: eran exactamente 8 bits. Pasa a q17 (aceptación).'}:null;
+ if(!bit)return null;
+ const idx=+q.slice(1);
+ if(idx>=1&&idx<=7){
+  const nx=idx===7?'q15':'q'+(idx+1);
+  return{n:nx,w:s,m:'R',d:'Bit '+(idx+1)+' ('+q+'): ω ≥ 0, se conserva el bit.'}}
+ if(idx>=8&&idx<=14){
+  const nx=idx===14?'q16':'q'+(idx+1);
+  return{n:nx,w:'0',m:'R',d:'Bit '+(idx-6)+' ('+q+'): ω < 0, se reemplaza por 0.'}}
+ return null}
+function r1(){return'Cadena inválida (estado q18): se esperaban exactamente 8 bits (0 o 1).'}
+/* MT 2 con 32 estados: q0, go, p, r_<letra> (27: a–z y ñ), q_acepta y q_rechaza.
+   La letra marcada se guarda en la cinta como a′, b′… (símbolo de cinta nuevo, no estado nuevo).
+   q0: marca la letra más a la izquierda sin marcar -> go
+   go: avanza hasta el final -> p
+   p: marca la última letra sin marcar y la recuerda -> r_x
+   r_x: regresa a la izquierda; si encuentra x′ -> q0, si encuentra otra marca -> rechaza */
+function t2(q,s){
+ const L=s.length===1&&LET.includes(s),K=isMk(s);
+ if(q==='q0'){
+  if(L)return{n:'go',w:s+MK,m:'R',d:'Se marca «'+s+'» como '+s+'′ y se busca el final de la cadena.'};
+  if(K||s==='B')return{n:ACC,w:s,m:'S',d:'No quedan letras sin marcar: todas tuvieron pareja.'};
+  return null}
+ if(q==='go'){
+  if(L)return{n:'go',w:s,m:'R',d:'Avanzando hacia el final de la cadena.'};
+  if(K||s==='B')return{n:'p',w:s,m:'L',d:'Fin alcanzado: se retrocede a la última letra sin marcar.'};
+  return null}
+ if(q==='p'){
+  if(L)return{n:'r_'+s,w:s+MK,m:'L',d:'Se marca «'+s+'» como '+s+'′ y se lleva «'+s+'» en el estado hacia la izquierda.'};
+  return null}
+ if(q.startsWith('r_')){
+  const c=q.slice(2);
+  if(L)return{n:q,w:s,m:'L',d:'Regresando hacia la marca izquierda.'};
+  if(s===c+MK)return{n:'q0',w:s,m:'R',d:'Coincide con '+c+'′: el par es correcto, se avanza al siguiente símbolo sin marcar.'};
+  return null}
+ return null}
+function r2(q,s){
+ if(q==='p')return'Quedó una letra sin pareja: la longitud es impar, no es de la forma ωωᴿ.';
+ if(q.startsWith('r_'))return'La marca «'+s+'» no coincide con «'+q.slice(2)+'»: no es palíndromo.';
+ return'Símbolo no válido.'}
+const M={
+ 1:{t:t1,r:r1,acc:'q17',rej:'q18',ex:['00101101','10101101','10000000','0101'],
+  hint:'Ingrese la cadena ω de 8 bits. El primer bit es el signo (0 = +, 1 = −). El resto es un número entero',def:'00101101'},
+ 2:{t:t2,r:r2,acc:ACC,rej:REJ,ex:['abba','sallas','oso','abcd'],
+  hint:'Letras a–z y ñ, sin acentos. Acepta solo cadenas ωωᴿ (palíndromos de longitud par). Versión de 32 estados: las letras marcadas se escriben en la cinta como a′, b′…',def:'abba'}
+};
+const $=s=>document.querySelector(s);
+let R=28;
+/* nodos: [x,y]; aristas: [origen,destino,etiquetas,xTexto,yTexto,trazo opcional] */
+function g1(){
+ const N={q0:[35,160],q15:[657,70],q16:[657,250],q17:[747,160],q18:[390,160]},E=[];
+ for(let i=1;i<8;i++){N['q'+i]=[125+(i-1)*76,70];N['q'+(i+7)]=[125+(i-1)*76,250]}
+ E.push(['q0','q1',['0/0,D'],48,100],['q0','q8',['1/0,D'],48,232]);
+ for(let i=1;i<8;i++){const x=163+(i-1)*76;
+  E.push(['q'+i,i<7?'q'+(i+1):'q15',['0/0,D','1/1,D'],x,21],['q'+(i+7),i<7?'q'+(i+8):'q16',['0/0,D','1/0,D'],x,292])}
+ E.push(['q15','q17',['B/B,—'],733,105],['q16','q17',['B/B,—'],733,228]);
+ return{N,E,w:780,h:320}}
+function g2(){
+ const N={q0:[90,150],go:[290,75],p:[560,75],r_x:[430,240],[ACC]:[90,330],[REJ]:[680,240]};
+ const E=[['q0','go',['x/x′,D'],170,90],
+  ['go','go',['y/y,D'],290,14,'M276 50C245 7 335 7 304 50'],
+  ['go','p',['B/B,I','x′/x′,I'],425,39],
+  ['p','r_x',['x/x′,I'],520,150],
+  ['r_x','r_x',['y/y,I'],430,336,'M416 265C380 320 480 320 444 265'],
+  ['r_x','q0',['x′/x′,D'],245,215],
+  ['q0',ACC,['x′/x′,—','B/B,—'],128,232],
+  ['p',REJ,['otro'],645,145],
+  ['r_x',REJ,['otro'],555,228]];
+ return{N,E,w:760,h:370}}
+function arista(N,[a,b,l,tx,ty,d],cls){
+ if(!d){const[x1,y1]=N[a],[x2,y2]=N[b],k=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/k,uy=(y2-y1)/k;
+  d=`M${x1+ux*R} ${y1+uy*R}L${x2-ux*(R+3)} ${y2-uy*(R+3)}`}
+ return`<g class="ed ${cls}"><path d="${d}" marker-end="url(#f${cls.includes('on')?1:0})"/>${(l||[]).map((t,i)=>`<text x="${tx}" y="${ty+i*20}">${t}</text>`).join('')}</g>`}
+function mensaje(q,s){
+ if(!M[cur].t(q,s))return['⚠️','Algo no cuadra (→ '+M[cur].rej+')',M[cur].r(q,s)];
+ if(cur===1){
+  if(q==='q0')return['🔍','Leyendo el signo (q0)',s==='0'?'Es un 0: el número es positivo (pasa a q1).':'Es un 1: el número es negativo (pasa a q8 y será cero).'];
+  if(q==='q15'||q==='q16')return['🏁','Revisando el final ('+q+')','Hay un espacio vacío (B): la cadena tiene justo 8 bits.'];
+  const idx=+q.slice(1);
+  return idx<=7?['✋','Conservando el bit '+idx+' de 7 ('+q+')','El número es positivo, así que este bit se queda igual.']
+   :['🧽','Borrando el bit '+(idx-7)+' de 7 ('+q+')','El número es negativo, así que aquí escribe un 0.']}
+ const c=q.slice(2);
+ if(q==='q0')return LET.includes(s)?['📌','Recordando la letra «'+s+'»','La marca como '+s+'′ y va a buscar su pareja al final.']:['🙌','Revisando si falta alguna','Ya no quedan letras sin pareja.'];
+ if(q==='go')return LET.includes(s)?['🚶','Caminando hacia el final','Pasa por las letras sin marcar sin cambiarlas.']:['🔚','Llegó al final','Da un paso atrás para ver la última letra sin marcar.'];
+ if(q==='p')return['🎯','Tomando la última letra «'+s+'»','La marca como '+s+'′ y se la lleva en el estado (r_'+s+') hacia la izquierda.'];
+ return LET.includes(s)?['↩️','Regresando a la marca izquierda','Todavía recuerda la letra «'+c+'» ('+q+').']:['🤝','¡Las letras coinciden!','Encontró '+c+'′ a la izquierda: el par es correcto y sigue con la siguiente.']}
+let previo='';
+function escena(){
+ const now=$('#now'),res=$('#res');
+ if(done){now.innerHTML='';previo='';return}
+ const[i,t,e]=mensaje(state,tape[head]),clave=t+e;
+ if(clave===previo)return;
+ previo=clave;
+ now.style.setProperty('--t',Math.min(.45,(1150-$('#spd').value*100)/1000*.8)+'s');
+ now.innerHTML=`<div class="entra"><div class="ico" aria-hidden="true">${i}</div><p class="tit">${t}</p><p class="exp">${e}</p></div>`}
+function diagrama(){
+ R=cur===1?24:28;
+ const{N,E,w,h}=cur===1?g1():g2(),key=q=>cur===2?(/^r_/.test(q)?'r_x':q):q;
+ const accId=M[cur].acc,rejId=M[cur].rej;
+ let a,b;
+ if(done){a=last.q;b=state}else{const r=M[cur].t(state,tape[head]);a=state;b=r?r.n:rejId}
+ a=key(a);b=key(b);
+ let found=false;
+ let out=E.map(e=>{const on=e[0]===a&&e[1]===b;found=found||on;return arista(N,e,(e[1]===rejId?'rj ':'')+(on?'on':''))}).join('');
+ if(!found&&b===rejId)out+=arista(N,[a,b],'rj on');
+ const now=key(state);
+ out+=Object.entries(N).map(([q,[x,y]])=>{
+  const isAcc=q===accId,isRej=q===rejId;
+  const name=cur===1?q:(isAcc?'acepta':isRej?'rechaza':q===now?state:q);
+  return`<g class="nd${q===now?' on':''}${isRej?' no':''}"><circle cx="${x}" cy="${y}" r="${R}"/>${isAcc?`<circle cx="${x}" cy="${y}" r="${R-4}" style="fill:none;stroke-width:1.5"/>`:''}<text x="${x}" y="${y}" style="font-size:${isAcc||isRej?(cur===1?15:14):20}px">${name}</text></g>`}).join('');
+ const flecha=(i,c)=>`<marker id="f${i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(${c})"/></marker>`;
+ const box=$('#dg'),left=box.scrollLeft;
+ box.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Diagrama de estados; estado actual ${state}"><defs>${flecha(0,'--cl')}${flecha(1,'--ac')}</defs><path d="M0 ${N.q0[1]-50}L${N.q0[0]-17} ${N.q0[1]-19}" style="stroke:var(--ink);stroke-width:2" marker-end="url(#f0)"/>${out}</svg>`;
+ const px=N[now][0]*box.scrollWidth/w;
+ box.scrollLeft=(px<left+40||px>left+box.clientWidth-40)?px-box.clientWidth/2:left;
+ $('#leg').textContent='Cada flecha indica: lee / escribe, movimiento (D derecha, I izquierda, — sin mover). '+(cur===1?'q17 = aceptación, q18 = rechazo. Toda lectura sin flecha lleva a q18.':'x = letra, x′ = letra marcada, y = cualquier letra sin marcar; r_x representa 27 estados (uno por letra). Toda lectura sin flecha lleva a «rechaza».')}
+let cur=1,tape,head,state,last,timer=null,done,off,lastW,input;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function msg(t){$('#msg').textContent=t}
+function load(){
+ let w=$('#inp').value.trim().normalize('NFC');if(cur===2)w=w.toLowerCase();
+ if(!(cur===1?/^[01]*$/:/^[a-zñ]*$/).test(w)){msg(cur===1?'Escribe solo 0 y 1.':'Usa solo letras a–z y ñ, sin acentos ni espacios.');return}
+ stop();msg('');input=w;off=3;tape=['B','B','B',...w,'B','B','B'];head=3;state='q0';last=null;done=false;lastW=-1;$('#res').className='';$('#res').textContent='';render()}
+function render(){
+ const cell=(c,cls,i,x)=>`<div class="c${cls}">${x}<b>${c}</b><i>${i}</i></div>`;
+ $('#tape').innerHTML=cell('…',' e','','')+tape.map((c,i)=>{const k=i-off;return cell(c,(isMk(c)?' x':'')+(c==='B'?' b':'')+(i===lastW?' wr':''),k>=0&&k<input.length?k+1:'',i===head?`<div class="tag"><span>${state}</span><s></s></div>`:'')}).join('')+cell('…',' e','','');
+ const wr=$('#tapeWrap'),hc=$('#tape').children[head+1];
+ if(hc)wr.scrollTo({left:hc.offsetLeft-wr.clientWidth/2+hc.offsetWidth/2,behavior:reduce?'auto':'smooth'});
+ escena();
+ diagrama();
+ $('#step').disabled=done;$('#run').disabled=done}
+function dec(x){const v=parseInt(x.slice(1),2);return(x[0]==='1'&&v>0?'−':'')+v}
+function finish(){
+ done=true;stop();const r=$('#res');
+ if(state===M[cur].acc){r.className='ok entra';
+  if(cur===1){const o=tape.filter(c=>c!=='B').join('');r.innerHTML=`✔ Aceptada (q17). Salida: ${o}<br><span style="font-weight:400">ω = ${dec(input)}, entonces f(ω) = máx(0, ω) = ${dec(o)}</span>`}
+  else{const h=input.slice(0,input.length/2);r.innerHTML=`✔ Aceptada. ω = ${h||'ε'}, y ωω<sup>R</sup> = ${input||'ε'}`}}
+ else{r.className='bad entra';r.textContent=`✖ Rechazada (${state}). `+last.txt}
+ render()}
+function step(){
+ if(done)return;
+ const s=tape[head],r=M[cur].t(state,s);lastW=-1;
+ if(!r){last={q:state,txt:M[cur].r(state,s)};state=M[cur].rej;finish();return}
+ last={q:state};tape[head]=r.w;lastW=head;state=r.n;
+ if(r.m==='R'){head++;if(head>=tape.length)tape.push('B')}
+ else if(r.m==='L'){head--;if(head<0){tape.unshift('B');head=0;off++;lastW++}}
+ if(state===M[cur].acc)finish();else render()}
+function stop(){if(timer){clearInterval(timer);timer=null}$('#run').textContent='Ejecutar'}
+function run(){
+ if(timer){stop();return}
+ $('#run').textContent='Pausar';
+ timer=setInterval(step,1150-$('#spd').value*100)}
+function pick(k){
+ stop();cur=k;const m=M[k];
+ $('#t1').setAttribute('aria-pressed',k===1);$('#t2').setAttribute('aria-pressed',k===2);
+ $('#desc').textContent=m.hint;$('#inp').value=m.def;
+ load()}
+$('#t1').onclick=()=>pick(1);$('#t2').onclick=()=>pick(2);
+$('#load').onclick=load;$('#reset').onclick=load;$('#step').onclick=()=>{stop();step()};$('#run').onclick=run;
+$('#inp').onkeydown=e=>{if(e.key==='Enter')load()};
+$('#spd').oninput=()=>{if(timer){stop();run()}};
+pick(1);
+</script>
+</body>
+</html>
